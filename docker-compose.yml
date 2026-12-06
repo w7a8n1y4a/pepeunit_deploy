@@ -1,17 +1,31 @@
+x-service: &service
+  restart: always
+  pids_limit: 4096
+  logging:
+    driver: json-file
+    options:
+      max-size: 20m
+      max-file: "3"
+
 services:
   redis:
+    <<: *service
     image: redis:8.10.3
     container_name: redis
-    restart: always
-    ports:
-      - "6379:6379"
+    command:
+      - redis-server
+      - --maxmemory
+      - 256mb
+      - --maxmemory-policy
+      - noeviction
+      - --maxclients
+      - "1024"
 
   postgres:
+    <<: *service
     image: postgres:18.6
     container_name: postgres
-    restart: always
-    ports:
-      - "5432:5432"
+    command: [postgres, -c, "max_connections=100"]
     volumes:
       - postgres_data:/var/lib/postgresql
     environment:
@@ -27,14 +41,14 @@ services:
       start_period: 10s
 
   emqx:
+    <<: *service
     image: emqx/emqx:6.3.2
     container_name: emqx
-    restart: always
     depends_on:
       - redis
     ports:
       - "1883:1883"
-      - "18083:18083"
+      - "127.0.0.1:18083:18083"
     volumes:
       - emqx_data:/opt/emqx/data
       - emqx_log:/opt/emqx/log
@@ -44,16 +58,13 @@ services:
       EMQX_PROMETHEUS__ENABLE_BASIC_AUTH: "false"
 
   clickhouse:
+    <<: *service
     image: clickhouse:26.10.3
     container_name: clickhouse
-    restart: always
-    ports:
-      - 8123:8123
-      - 9000:9000
-      - 9009:9009
     volumes:
       - clickhouse_data:/var/lib/clickhouse
       - ./data/clickhouse/disable_system_logs.xml:/etc/clickhouse-server/config.d/disable_system_logs.xml:ro
+      - ./data/clickhouse/query_limits.xml:/etc/clickhouse-server/users.d/zz-query-limits.xml:ro
     environment:
       CLICKHOUSE_USER: ${CLICKHOUSE_USER:?run make_env.py}
       CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:?run make_env.py}
@@ -66,11 +77,11 @@ services:
       start_period: 10s
 
   backend:
+    <<: *service
     image: w7a8n1y4a/pepeunit-server:1.5.0
     working_dir: /app
     container_name: backend
     user: "10001:10001"
-    restart: always
     depends_on:
       redis:
         condition: service_started
@@ -80,8 +91,10 @@ services:
         condition: service_started
       emqx:
         condition: service_started
-    ports:
-      - "5291:5000"
+    networks:
+      default:
+      api_proxy:
+        aliases: [pepeunit-http]
     # a variable the owner did not set stays unset, the server uses its default
     environment:
       - PU_APP_PREFIX
@@ -108,49 +121,54 @@ services:
       - PU_GRAFANA_ADMIN_PASSWORD
 
   frontend:
+    <<: *service
     image: w7a8n1y4a/pepeunit-client:1.5.0
     container_name: frontend
-    restart: always
     depends_on:
       - backend
-    ports:
-      - "5292:80"
     environment:
       INSTANCE_URL: ${INSTANCE_URL:?run make_env.py}
 
   nginx:
+    <<: *service
     image: nginx:1.31.8
     container_name: nginx
-    restart: always
     depends_on:
       - backend
       - frontend
     ports:
       - "80:80"
+    networks:
+      default:
+      api_proxy:
+        ipv4_address: 172.29.65.2
     volumes:
       - ./data/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
 
   prometheus:
+    <<: *service
     image: prom/prometheus:v3.16.0
     container_name: prometheus
-    restart: always
     depends_on:
       - backend
       - emqx
-    ports:
-      - 9090:9090
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=15d
+      - --storage.tsdb.retention.size=2GB
+      - --query.timeout=60s
+      - --query.max-concurrency=10
     volumes:
       - ./data/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
 
   grafana:
+    <<: *service
     image: grafana/grafana:13.3.0
     container_name: grafana
-    restart: always
     depends_on:
       - backend
       - prometheus
-    ports:
-      - 3000:3000
     volumes:
       - ./data/grafana/provisioning:/etc/grafana/provisioning:ro
       - ./data/grafana/grafana.ini:/etc/grafana/grafana.ini:ro
@@ -163,37 +181,42 @@ services:
       GF_SERVER_ROOT_URL: "%(protocol)s://%(domain)s/grafana/"
       GF_SERVER_SERVE_FROM_SUB_PATH: "true"
       GF_LOG_LEVEL: error
+      GF_DATAPROXY_TIMEOUT: "60"
+      GF_DATAPROXY_MAX_CONNS_PER_HOST: "32"
       GF_PLUGINS_PREINSTALL_SYNC: yesoreyeram-infinity-datasource,marcusolsson-hourly-heatmap-panel
 
   logporter:
+    <<: *service
     image: lifailon/logporter:1.5.1
     container_name: logporter
-    restart: always
-    ports:
-      - "9333:9333"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
 
   loki:
+    <<: *service
     image: grafana/loki:3.7.9
     container_name: loki
-    restart: always
-    ports:
-      - "3100:3100"
     command: -config.file=/etc/loki/local-config.yaml
     volumes:
       - ./data/loki/local-config.yaml:/etc/loki/local-config.yaml:ro
       - loki_data:/loki
 
   promtail:
+    <<: *service
     image: grafana/promtail:3.6.11
     container_name: promtail
-    restart: always
     volumes:
       - /var/lib/docker/containers:/var/lib/docker/containers:ro
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - ./data/promtail/config.yml:/etc/promtail/config.yml:ro
     command: -config.file=/etc/promtail/config.yml
+
+networks:
+  api_proxy:
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.29.65.0/28
 
 volumes:
   postgres_data: {}

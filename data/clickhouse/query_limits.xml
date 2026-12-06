@@ -1,0 +1,11 @@
+<clickhouse>
+    <profiles>
+        <default>
+            <max_execution_time>120</max_execution_time>
+            <max_memory_usage>1073741824</max_memory_usage>
+            <max_bytes_to_read>2147483648</max_bytes_to_read>
+            <max_result_bytes>67108864</max_result_bytes>
+            <result_overflow_mode>throw</result_overflow_mode>
+        </default>
+    </profiles>
+</clickhouse>

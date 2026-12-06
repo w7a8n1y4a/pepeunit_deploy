@@ -2,36 +2,27 @@
 
 Развёртывание Pepeunit через `docker compose`. Репозиторий содержит шаблоны конфигурации, генератор и скрипт резервного копирования.
 
-Полная инструкция по установке из исходников есть в документации. [Развёртывание Pepeunit](https://pepeunit.com/library/docs?doc=deployment/docker/deploy)
+В документации описаны [развёртывание через Docker](https://pepeunit.com/library/docs?doc=deployment/docker/deploy) и [запуск Backend из консоли](https://pepeunit.com/library/docs?doc=deployment/dependencies/backend&anchor=запуск-из-консоли).
 
 ## Быстрый старт
 
-Установите Docker, Compose, Python 3 и Git. Разместите исходники сервера, веб-клиента и развёртывания рядом.
+Установите Docker, Compose, Python 3 и Git.
 
 ```bash
 git clone https://git.pepemoss.com/pepe/pepeunit/pepeunit_deploy.git
-git clone https://git.pepemoss.com/pepe/pepeunit/pepeunit_server.git
-git clone https://git.pepemoss.com/pepe/pepeunit/pepeunit.git
 cd pepeunit_deploy
 ```
 
 Создайте `.env.local` из `.env.local.example` для локального инстанса или `.env.global` из `.env.global.example` для публичного. Укажите адрес инстанса и брокера, задайте логины и пароли сервисов. Оставьте `<32-bit-key>` в `PU_SECRET_KEY` и `PU_ENCRYPT_KEY`, чтобы генератор создал ключи.
 
-Создайте `compose.1.6.yml` по инструкции развёртывания. Для первой установки используйте новые тома PostgreSQL и ClickHouse. [Файл Compose](https://pepeunit.com/library/docs?doc=deployment/docker/deploy&anchor=файл-compose-для-16)
+Compose запускает образы, указанные в `docker-compose.yml`. Для первой установки используйте новые тома PostgreSQL и ClickHouse.
 
 ```bash
 python3 make_env.py
-export COMPOSE_FILE=docker-compose.yml:compose.1.6.yml
-docker compose build backend frontend
 docker compose up -d
 ```
 
-Откройте `PU_DOMAIN` в браузере, зарегистрируйтесь и найдите UUID аккаунта. Подставьте его вместо `USER_UUID` в команде назначения владельца.
-
-```bash
-docker compose exec postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT uuid, login, role, create_datetime FROM users ORDER BY create_datetime DESC;"'
-docker compose exec backend /app/bin/pepeunit set-owner USER_UUID
-```
+Откройте `PU_DOMAIN` в браузере и зарегистрируйтесь. [Регистрация и Owner](https://pepeunit.com/library/docs?doc=deployment/docker/deploy&anchor=регистрация-и-owner)
 
 Пользователям нужен доступ к веб-клиенту, а устройствам к MQTT на порту `1883`. Для публичного инстанса настройте HTTPS. [Порты и прокси](https://pepeunit.com/library/docs?doc=deployment/docker/deploy&anchor=порты)
 
@@ -52,7 +43,6 @@ docker compose exec backend /app/bin/pepeunit set-owner USER_UUID
 ## Резервные копии
 
 ```bash
-export COMPOSE_FILE=docker-compose.yml:compose.1.6.yml
 bash backup.sh backup
 bash backup.sh restore backups/ARCHIVE.tar
 ```
@@ -61,16 +51,14 @@ bash backup.sh restore backups/ARCHIVE.tar
 
 ## Обновление
 
-Создайте бэкап, обновите исходники сервера, клиента и развёртывания и проверьте настройки по шаблонам. После сборки и запуска сервер применит SQL-миграции. [Бэкапы и обновление](https://pepeunit.com/library/docs?doc=deployment/docker/backup-update)
+Создайте бэкап, обновите файлы развёртывания и проверьте настройки по шаблонам. [Бэкапы и обновление](https://pepeunit.com/library/docs?doc=deployment/docker/backup-update)
 
 ## Полезные команды
 
 ```bash
-export COMPOSE_FILE=docker-compose.yml:compose.1.6.yml
 docker compose ps
 docker compose logs -f backend
 docker compose down
-curl -fsS http://127.0.0.1:5291/pepeunit/api/v1/instances/current
 ```
 
 [Команды управления стеком](https://pepeunit.com/library/docs?doc=deployment/docker/commands)

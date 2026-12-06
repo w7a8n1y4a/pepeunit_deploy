@@ -155,7 +155,12 @@ class Builder:
         secure = values.get('PU_SECURE', 'True').lower() not in FALSE_VALUES
         uri = f'{"https" if secure else "http"}://{domain}'
         app_prefix = values.get('PU_APP_PREFIX', '/pepeunit')
-        api = uri + app_prefix + values.get('PU_API_V1_PREFIX', '/api/v1')
+        api_path = app_prefix + values.get('PU_API_V1_PREFIX', '/api/v1')
+        api = uri + api_path
+        if not api_path or not re.fullmatch(r'(?:/[A-Za-z0-9._~%-]+)*', app_prefix) or not re.fullmatch(
+            r'(?:/[A-Za-z0-9._~%-]+)*', api_path
+        ):
+            self.errors.append('Use safe path segments for PU_APP_PREFIX and PU_API_V1_PREFIX')
 
         pg_user, pg_password, pg_db = self.url_parts('PU_POSTGRES_DATABASE_URL')
         ch_user, ch_password, ch_db = self.url_parts('PU_CLICKHOUSE_DATABASE_URL')
@@ -183,6 +188,8 @@ class Builder:
         return {COMPOSE_ENV: self.env_text(env, generated)} | self.render_templates(
             {
                 'PU_APP_PREFIX': app_prefix,
+                'PU_NGINX_BACKEND_PATH': app_prefix or api_path,
+                'PU_API_PATH': api_path,
                 'PU_URI': uri,
                 'PU_API_URL': api,
             }

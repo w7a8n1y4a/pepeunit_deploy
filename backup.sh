@@ -18,9 +18,9 @@ TMP_BACKUP_DIR="./backups/tmp"
 TIMESTAMP=$(date +"%Y-%m-%d_%H-%M-%S")
 
 get_api_version() {
-    local APP_PREFIX=$(grep -oP '^PU_APP_PREFIX=\K\S+' "$COMPOSE_ENV" || echo "/pepeunit")
-    local API_URL="http://127.0.0.1:5291${APP_PREFIX}"
-    local RESPONSE=$(curl -s --max-time 5 "$API_URL")
+    local API_PATH="${PU_APP_PREFIX-/pepeunit}${PU_API_V1_PREFIX-/api/v1}/instances/current"
+    local RESPONSE
+    RESPONSE=$(docker compose exec -T backend wget -T 5 -qO- "http://127.0.0.1:5000$API_PATH" 2>/dev/null || true)
     local VERSION=$(echo "$RESPONSE" | grep -oP '"version"\s*:\s*"\K[\d.]+' || echo "")
 
     echo "$VERSION"
@@ -29,15 +29,6 @@ get_api_version() {
 get_compose_version() {
     grep -oP 'image:\s*w7a8n1y4a/pepeunit-server:\K[\d.]+' docker-compose.yml | head -n 1 || echo "unknown"
 }
-
-VERSION=$(get_api_version)
-
-if [ -z "$VERSION" ]; then
-    echo "API did not return a valid version, checking docker-compose.yml..."
-    VERSION=$(get_compose_version)
-fi
-
-BACKUP_FILE="$BACKUP_DIR/${TIMESTAMP}_v${VERSION}_pepeunit_backup.tar"
 
 in_array() {
     local match="$1" item
@@ -62,6 +53,12 @@ create_backup() {
     fi
 
     mkdir -p "$BACKUP_DIR" "$TMP_BACKUP_DIR"
+    local VERSION
+    VERSION=$(get_api_version)
+    if [ -z "$VERSION" ]; then
+        VERSION=$(get_compose_version)
+    fi
+    local BACKUP_FILE="$BACKUP_DIR/${TIMESTAMP}_v${VERSION}_pepeunit_backup.tar"
 
     echo "Run create Postgres backup"
     docker exec -e PGPASSWORD="$POSTGRES_PASSWORD" "$POSTGRES_CONTAINER" pg_dump -U "$POSTGRES_USER" -F c -d "$POSTGRES_DB" -f /tmp/postgres.backup
