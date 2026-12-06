@@ -157,14 +157,11 @@ class Builder:
         app_prefix = values.get('PU_APP_PREFIX', '/pepeunit')
         api = uri + app_prefix + values.get('PU_API_V1_PREFIX', '/api/v1')
 
-        pg_user, pg_password, pg_db = self.url_parts('PU_SQLALCHEMY_DATABASE_URL')
+        pg_user, pg_password, pg_db = self.url_parts('PU_POSTGRES_DATABASE_URL')
         ch_user, ch_password, ch_db = self.url_parts('PU_CLICKHOUSE_DATABASE_URL')
         for key in ('PU_GRAFANA_ADMIN_USER', 'PU_GRAFANA_ADMIN_PASSWORD',
                     'PU_MQTT_HOST', 'PU_MQTT_USERNAME', 'PU_MQTT_PASSWORD'):
             self.need(key)
-
-        if values.get('PU_SAVE_REPO_PATH', 'repo_cache').startswith('/'):
-            self.errors.append('PU_SAVE_REPO_PATH must be relative to /app, like repo_cache')
 
         unresolved = [k for k, v in values.items() if k.startswith('PU_') and is_placeholder(v)]
         if unresolved:

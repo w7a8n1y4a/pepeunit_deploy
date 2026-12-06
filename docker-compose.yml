@@ -1,10 +1,3 @@
-# Keep the initializer and backend on the same image and repository cache.
-x-cache-volume: &cache-volume backend_repo_cache:/app/${PU_SAVE_REPO_PATH:-repo_cache}
-x-backend: &backend
-  image: w7a8n1y4a/pepeunit-server:1.5.0
-  volumes:
-    - *cache-volume
-
 services:
   redis:
     image: redis:8.10.3
@@ -72,27 +65,13 @@ services:
       retries: 5
       start_period: 10s
 
-  backend-cache-init:
-    <<: *backend
-    user: "0:0"
-    restart: "no"
-    read_only: true
-    network_mode: none
-    volumes:
-      - *cache-volume
-      - ./scripts/prepare_repo_cache.sh:/prepare_repo_cache.sh:ro
-    environment:
-      - PU_SAVE_REPO_PATH
-    entrypoint: ["/bin/bash", "/prepare_repo_cache.sh"]
-
   backend:
-    <<: *backend
+    image: w7a8n1y4a/pepeunit-server:1.5.0
+    working_dir: /app
     container_name: backend
     user: "10001:10001"
     restart: always
     depends_on:
-      backend-cache-init:
-        condition: service_completed_successfully
       redis:
         condition: service_started
       postgres:
@@ -107,20 +86,20 @@ services:
     environment:
       - PU_APP_PREFIX
       - PU_API_V1_PREFIX
-      - PU_WORKER_COUNT
       - PU_DOMAIN
       - PU_SECURE
-      - PU_SAVE_REPO_PATH
-      - PU_PROMETHEUS_MULTIPROC_DIR
       - PU_SECRET_KEY
       - PU_ENCRYPT_KEY
-      - PU_SQLALCHEMY_DATABASE_URL
+      - PU_POSTGRES_DATABASE_URL
       - PU_CLICKHOUSE_DATABASE_URL
       - PU_REDIS_URL
       - PU_NOTIFICATION_LOKI_URL
+      - PU_LOGPORTER_URL
       - PU_MQTT_HOST
       - PU_MQTT_SECURE
       - PU_MQTT_PORT
+      - PU_MQTT_INTERNAL_HOST
+      - PU_MQTT_INTERNAL_PORT
       - PU_MQTT_API_PORT
       - PU_MQTT_USERNAME
       - PU_MQTT_PASSWORD
@@ -219,7 +198,6 @@ services:
 volumes:
   postgres_data: {}
   clickhouse_data: {}
-  backend_repo_cache: {}
   grafana_data: {}
   emqx_data: {}
   emqx_log: {}

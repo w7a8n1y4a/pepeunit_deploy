@@ -39,6 +39,22 @@ fi
 
 BACKUP_FILE="$BACKUP_DIR/${TIMESTAMP}_v${VERSION}_pepeunit_backup.tar"
 
+in_array() {
+    local match="$1" item
+    shift
+    for item in "$@"; do
+        if [[ "$item" == "$match" ]]; then
+            return 0
+        fi
+    done
+    return 1
+}
+
+get_volume_key() {
+    local prefix="${PROJECT_NAME}_"
+    echo "${1#"$prefix"}"
+}
+
 create_backup() {
     if [ ! -f ".env.local" ] && [ ! -f ".env.global" ]; then
         echo "Error: .env.local or .env.global not found!"
@@ -65,26 +81,15 @@ create_backup() {
     echo "Creating volumes backups (atomic archives)"
     mkdir -p "$TMP_BACKUP_DIR/volumes"
 
-    # Helper: check if value in array
-    in_array() { local e match="$1"; shift; for e in "$@"; do [[ "$e" == "$match" ]] && return 0; done; return 1; }
-    # Helper: get compose volume key from full docker volume name
-    get_volume_key() {
-        local full="$1"
-        local prefix="${PROJECT_NAME}_"
-        if [[ "$full" == "$prefix"* ]]; then
-            echo "${full#${prefix}}"
-        else
-            echo "$full"
-        fi
-    }
-
+    COMPOSE_VOLUMES=$(docker compose config --volumes)
+    mapfile -t COMPOSE_VOLUME_KEYS <<< "$COMPOSE_VOLUMES"
     VOLUMES=$(docker volume ls -q --filter "label=com.docker.compose.project=${PROJECT_NAME}" || true)
     VOLUMES_LIST_FILE="$TMP_BACKUP_DIR/volumes.list"
     : > "$VOLUMES_LIST_FILE"
 
     for vol in $VOLUMES; do
         key="$(get_volume_key "$vol")"
-        if in_array "$key" "${SKIP_VOLUME_KEYS[@]}"; then
+        if ! in_array "$key" "${COMPOSE_VOLUME_KEYS[@]}" || in_array "$key" "${SKIP_VOLUME_KEYS[@]}"; then
             echo "Skip volume: $key"
             continue
         fi
@@ -152,10 +157,14 @@ restore_backup() {
     source ./$COMPOSE_ENV
 
     echo "Recreate project volumes"
+    COMPOSE_VOLUMES=$(docker compose config --volumes)
+    mapfile -t COMPOSE_VOLUME_KEYS <<< "$COMPOSE_VOLUMES"
     EXISTING_VOLUMES=$(docker volume ls -q --filter "label=com.docker.compose.project=${PROJECT_NAME}" || true)
-    if [ -n "$EXISTING_VOLUMES" ]; then
-        docker volume rm -f $EXISTING_VOLUMES || true
-    fi
+    for vol in $EXISTING_VOLUMES; do
+        if in_array "$(get_volume_key "$vol")" "${COMPOSE_VOLUME_KEYS[@]}"; then
+            docker volume rm -f "$vol" || true
+        fi
+    done
 
     echo "Create containers and volumes without starting"
     docker compose create
@@ -218,6 +227,9 @@ restore_backup() {
             [ -e "$archive" ] || continue
             key="$(basename "$archive" .tar.gz)"
             vol="${PROJECT_NAME}_${key}"
+            if ! in_array "$key" "${COMPOSE_VOLUME_KEYS[@]}"; then
+                continue
+            fi
             echo "Restoring volume $key -> $vol"
             docker run --rm \
                 -v "$vol":/data \
