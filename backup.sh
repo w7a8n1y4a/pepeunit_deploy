@@ -18,12 +18,9 @@ TMP_BACKUP_DIR="./backups/tmp"
 TIMESTAMP=$(date +"%Y-%m-%d_%H-%M-%S")
 
 get_api_version() {
-    local API_PATH="${PU_APP_PREFIX-/pepeunit}${PU_API_V1_PREFIX-/api/v1}/instances/current"
     local RESPONSE
-    RESPONSE=$(docker compose exec -T backend wget -T 5 -qO- "http://127.0.0.1:5000$API_PATH" 2>/dev/null || true)
-    local VERSION=$(echo "$RESPONSE" | grep -oP '"version"\s*:\s*"\K[\d.]+' || echo "")
-
-    echo "$VERSION"
+    RESPONSE=$(docker compose exec -T backend wget -T 5 -qO- http://127.0.0.1:5000/api/v1/instance 2>/dev/null || true)
+    grep -oP '"version"\s*:\s*"\K[\d.]+' <<< "$RESPONSE" || true
 }
 
 get_compose_version() {

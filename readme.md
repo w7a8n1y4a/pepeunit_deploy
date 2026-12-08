@@ -22,7 +22,7 @@ python3 make_env.py
 docker compose up -d
 ```
 
-Откройте `PU_DOMAIN` в браузере и зарегистрируйтесь. [Регистрация и Owner](https://pepeunit.com/library/docs?doc=deployment/docker/deploy&anchor=регистрация-и-owner)
+Откройте `PU_DOMAIN` в браузере и зарегистрируйтесь. Swagger доступен по `/docs` на том же домене. [Регистрация и Owner](https://pepeunit.com/library/docs?doc=deployment/docker/deploy&anchor=регистрация-и-owner)
 
 Пользователям нужен доступ к веб-клиенту, а устройствам к MQTT на порту `1883`. Для публичного инстанса настройте HTTPS. [Порты и прокси](https://pepeunit.com/library/docs?doc=deployment/docker/deploy&anchor=порты)
 

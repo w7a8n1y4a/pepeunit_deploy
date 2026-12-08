@@ -154,27 +154,19 @@ class Builder:
         domain = self.need('PU_DOMAIN')
         secure = values.get('PU_SECURE', 'True').lower() not in FALSE_VALUES
         uri = f'{"https" if secure else "http"}://{domain}'
-        app_prefix = values.get('PU_APP_PREFIX', '/pepeunit')
-        api_path = app_prefix + values.get('PU_API_V1_PREFIX', '/api/v1')
-        api = uri + api_path
-        if not api_path or not re.fullmatch(r'(?:/[A-Za-z0-9._~%-]+)*', app_prefix) or not re.fullmatch(
-            r'(?:/[A-Za-z0-9._~%-]+)*', api_path
-        ):
-            self.errors.append('Use safe path segments for PU_APP_PREFIX and PU_API_V1_PREFIX')
-
         pg_user, pg_password, pg_db = self.url_parts('PU_POSTGRES_DATABASE_URL')
         ch_user, ch_password, ch_db = self.url_parts('PU_CLICKHOUSE_DATABASE_URL')
         for key in ('PU_GRAFANA_ADMIN_USER', 'PU_GRAFANA_ADMIN_PASSWORD',
                     'PU_MQTT_HOST', 'PU_MQTT_USERNAME', 'PU_MQTT_PASSWORD'):
             self.need(key)
 
-        unresolved = [k for k, v in values.items() if k.startswith('PU_') and is_placeholder(v)]
+        env = {k: v for k, v in values.items() if k.startswith('PU_')}
+        unresolved = [k for k, v in env.items() if is_placeholder(v)]
         if unresolved:
             self.errors.append(f'fill in the placeholders: {", ".join(unresolved)}')
 
         # What docker-compose.yml cannot work out itself: parts of the database URLs
         # and the address the frontend asks. Everything else is the owner's PU_ values.
-        env = {k: v for k, v in values.items() if k.startswith('PU_')}
         generated = {
             'POSTGRES_USER': pg_user,
             'POSTGRES_PASSWORD': pg_password,
@@ -182,18 +174,10 @@ class Builder:
             'CLICKHOUSE_USER': ch_user,
             'CLICKHOUSE_PASSWORD': ch_password,
             'CLICKHOUSE_DB': ch_db,
-            'INSTANCE_URL': f'{api}/instances/current',
+            'INSTANCE_URL': uri,
         }
 
-        return {COMPOSE_ENV: self.env_text(env, generated)} | self.render_templates(
-            {
-                'PU_APP_PREFIX': app_prefix,
-                'PU_NGINX_BACKEND_PATH': app_prefix or api_path,
-                'PU_API_PATH': api_path,
-                'PU_URI': uri,
-                'PU_API_URL': api,
-            }
-        )
+        return {COMPOSE_ENV: self.env_text(env, generated)} | self.render_templates({'PU_URI': uri})
 
     def render_templates(self, markers: dict) -> dict[str, str]:
         result = {}

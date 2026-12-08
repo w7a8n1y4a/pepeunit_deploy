@@ -42,11 +42,11 @@ http {
         # Max concurrent connections per IP
         limit_conn conn_per_ip 20;
 
-        location = @PU_APP_PREFIX@/metrics {
+        location = /metrics {
             return 404;
         }
 
-        location @PU_NGINX_BACKEND_PATH@ {
+        location ~ ^/(?:api/v1(?:/|$)|docs(?:/oauth2-redirect)?$|redoc$) {
             limit_req zone=api burst=30 nodelay;
             limit_req zone=api_total burst=500 nodelay;
 
@@ -80,18 +80,18 @@ http {
 
             client_max_body_size 50m;
 
-            location = @PU_API_PATH@/notifications/stream {
+            location ~ ^/api/v1/notifications/stream$ {
                 proxy_pass http://pepeunit_backend;
                 proxy_read_timeout 3600s;
             }
 
-            location = @PU_API_PATH@/units/auth {
+            location ~ ^/api/v1/(?:mqtt|units)/auth$ {
                 proxy_pass http://pepeunit_backend;
                 limit_req zone=broker_api burst=250 nodelay;
                 limit_conn broker_conn_per_ip 96;
             }
 
-            location ~ /(?:units/(?:firmware/asset|logs)|unit_ios/get_data_pipe_data_csv)/ {
+            location ~ /(?:units/(?:firmware/asset/[^/]+|logs/[^/]+|[^/]+/firmware/asset)|unit-logs/[^/]+/export|unit_ios/get_data_pipe_data_csv/[^/]+|data-pipes/[^/]+/samples/csv)$ {
                 proxy_pass http://pepeunit_backend;
                 proxy_read_timeout 300s;
                 send_timeout 60s;
