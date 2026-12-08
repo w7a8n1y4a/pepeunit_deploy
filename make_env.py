@@ -15,8 +15,8 @@ Secrets are the only state. A value of <32-bit-key> is replaced with a new
 random key, and the key is written into the owner file itself. Next runs find
 a real value there and reuse it, so running the script again never changes
 the keys. PU_SECRET_KEY and PU_ENCRYPT_KEY are added the same way when they
-are missing. If the owner file has none, the key of the running stack (.env,
-or env/.env.backend of release 1.4.0) is taken, so it keeps its keys.
+are missing. If the owner file has none, the key from the generated .env
+of the running stack is reused.
 """
 
 from __future__ import annotations
@@ -36,7 +36,6 @@ ROOT = Path(__file__).resolve().parent
 INPUT_ENVS = ('.env.local', '.env.global')
 
 COMPOSE_ENV = '.env'
-RUNNING_ENVS = (COMPOSE_ENV, 'env/.env.backend')
 
 # Files with @NAME@ markers. The generated file lies next to the template
 TEMPLATES = (
@@ -87,9 +86,10 @@ def resolve_secrets(values: dict) -> dict:
     wanted += [k for k in ALWAYS_SECRET if not values.get(k) and k not in wanted]
 
     secrets = {}
+    running_env = parse_env(ROOT / COMPOSE_ENV)
     for key in wanted:
-        running = next((v for name in RUNNING_ENVS if (v := parse_env(ROOT / name).get(key)) and not is_placeholder(v)), '')
-        if running:
+        running = running_env.get(key, '')
+        if running and not is_placeholder(running):
             secrets[key] = running
             logging.info('%s: taken from the running stack', key)
         else:

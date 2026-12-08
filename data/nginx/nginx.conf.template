@@ -85,13 +85,13 @@ http {
                 proxy_read_timeout 3600s;
             }
 
-            location ~ ^/api/v1/(?:mqtt|units)/auth$ {
+            location ~ ^/api/v1/mqtt/auth$ {
                 proxy_pass http://pepeunit_backend;
                 limit_req zone=broker_api burst=250 nodelay;
                 limit_conn broker_conn_per_ip 96;
             }
 
-            location ~ /(?:units/(?:firmware/asset/[^/]+|logs/[^/]+|[^/]+/firmware/asset)|unit-logs/[^/]+/export|unit_ios/get_data_pipe_data_csv/[^/]+|data-pipes/[^/]+/samples/csv)$ {
+            location ~ ^/api/v1/(?:units/[^/]+/firmware/asset|unit-logs/[^/]+/export|data-pipes/[^/]+/samples/csv)$ {
                 proxy_pass http://pepeunit_backend;
                 proxy_read_timeout 300s;
                 send_timeout 60s;
