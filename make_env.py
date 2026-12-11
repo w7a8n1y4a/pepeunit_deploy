@@ -6,7 +6,7 @@ variable the owner can set lives there. This script turns it into:
 
 * .env, which docker compose reads by itself. docker-compose.yml names what
   every container gets from it, so a container sees only its own variables;
-* the nginx, prometheus and grafana configs in data/.
+* the nginx and prometheus configs in data/.
 
 Run it after checkout and after every update. The output is generated and
 rewritten on every run: edit the owner file, not .env or data/.
@@ -41,7 +41,6 @@ COMPOSE_ENV = '.env'
 TEMPLATES = (
     'data/nginx/nginx.conf.template',
     'data/prometheus/prometheus.yml.template',
-    'data/grafana/grafana.ini.template',
 )
 
 SECRET_PLACEHOLDER = '<32-bit-key>'
@@ -156,8 +155,7 @@ class Builder:
         uri = f'{"https" if secure else "http"}://{domain}'
         pg_user, pg_password, pg_db = self.url_parts('PU_POSTGRES_DATABASE_URL')
         ch_user, ch_password, ch_db = self.url_parts('PU_CLICKHOUSE_DATABASE_URL')
-        for key in ('PU_GRAFANA_ADMIN_USER', 'PU_GRAFANA_ADMIN_PASSWORD',
-                    'PU_MQTT_HOST', 'PU_MQTT_USERNAME', 'PU_MQTT_PASSWORD'):
+        for key in ('PU_MQTT_HOST', 'PU_MQTT_USERNAME', 'PU_MQTT_PASSWORD'):
             self.need(key)
 
         env = {k: v for k, v in values.items() if k.startswith('PU_')}
@@ -210,7 +208,11 @@ def main() -> None:
     dry_run = parser.parse_args().dry_run
 
     source = find_input()
-    values = parse_env(source)
+    values = {
+        key: value
+        for key, value in parse_env(source).items()
+        if not key.startswith('PU_GRAFANA_')
+    }
 
     secrets = resolve_secrets(values)
     values.update(secrets)

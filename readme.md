@@ -49,9 +49,6 @@ bash backup.sh restore backups/ARCHIVE.tar
 
 Архив в `backups/` содержит ключи и пароли инстанса. Восстановление **заменяет тома активной конфигурации Compose** и запускает Pepeunit заново.
 
-## Обновление
-
-Создайте бэкап, обновите файлы развёртывания и проверьте настройки по шаблонам. [Бэкапы и обновление](https://pepeunit.com/library/docs?doc=deployment/docker/backup-update)
 
 ## Полезные команды
 

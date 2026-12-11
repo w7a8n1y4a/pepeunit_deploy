@@ -105,6 +105,7 @@ services:
       - PU_CLICKHOUSE_DATABASE_URL
       - PU_REDIS_URL
       - PU_NOTIFICATION_LOKI_URL
+      - PU_DASHBOARD_PROMETHEUS_URL
       - PU_LOGPORTER_URL
       - PU_MQTT_HOST
       - PU_MQTT_SECURE
@@ -115,8 +116,6 @@ services:
       - PU_MQTT_USERNAME
       - PU_MQTT_PASSWORD
       - PU_MQTT_REDIS_AUTH_URL
-      - PU_GRAFANA_ADMIN_USER
-      - PU_GRAFANA_ADMIN_PASSWORD
 
   frontend:
     <<: *service
@@ -160,29 +159,6 @@ services:
     volumes:
       - ./data/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
 
-  grafana:
-    <<: *service
-    image: grafana/grafana:13.3.0
-    container_name: grafana
-    depends_on:
-      - backend
-      - prometheus
-    volumes:
-      - ./data/grafana/provisioning:/etc/grafana/provisioning:ro
-      - ./data/grafana/grafana.ini:/etc/grafana/grafana.ini:ro
-      - grafana_data:/var/lib/grafana
-    environment:
-      GF_SECURITY_ADMIN_USER: ${PU_GRAFANA_ADMIN_USER:?run make_env.py}
-      GF_SECURITY_ADMIN_PASSWORD: ${PU_GRAFANA_ADMIN_PASSWORD:?run make_env.py}
-      GF_USERS_ALLOW_SIGN_UP: "false"
-      GF_SERVER_DOMAIN: ${PU_DOMAIN:?run make_env.py}
-      GF_SERVER_ROOT_URL: "%(protocol)s://%(domain)s/grafana/"
-      GF_SERVER_SERVE_FROM_SUB_PATH: "true"
-      GF_LOG_LEVEL: error
-      GF_DATAPROXY_TIMEOUT: "60"
-      GF_DATAPROXY_MAX_CONNS_PER_HOST: "32"
-      GF_PLUGINS_PREINSTALL_SYNC: yesoreyeram-infinity-datasource,marcusolsson-hourly-heatmap-panel
-
   logporter:
     <<: *service
     image: lifailon/logporter:1.5.1
@@ -199,15 +175,19 @@ services:
       - ./data/loki/local-config.yaml:/etc/loki/local-config.yaml:ro
       - loki_data:/loki
 
-  promtail:
+  alloy:
     <<: *service
-    image: grafana/promtail:3.6.11
-    container_name: promtail
+    image: grafana/alloy:v1.22.1
+    container_name: alloy
+    depends_on:
+      - loki
+    command: [run, --storage.path=/var/lib/alloy, /etc/alloy/config.alloy]
+    environment:
+      PEPEUNIT_LOG_COMPOSE_PROJECT: ${COMPOSE_PROJECT_NAME:?missing project name}
     volumes:
-      - /var/lib/docker/containers:/var/lib/docker/containers:ro
       - /var/run/docker.sock:/var/run/docker.sock:ro
-      - ./data/promtail/config.yml:/etc/promtail/config.yml:ro
-    command: -config.file=/etc/promtail/config.yml
+      - ./data/alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - alloy_data:/var/lib/alloy
 
 networks:
   api_proxy:
@@ -219,7 +199,7 @@ networks:
 volumes:
   postgres_data: {}
   clickhouse_data: {}
-  grafana_data: {}
+  alloy_data: {}
   emqx_data: {}
   emqx_log: {}
   loki_data: {}
