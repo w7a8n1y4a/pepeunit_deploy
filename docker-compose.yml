@@ -95,6 +95,37 @@ services:
       default:
       api_proxy:
         aliases: [pepeunit-http]
+    volumes:
+      - type: bind
+        source: /proc/stat
+        target: /host/proc/stat
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /proc/meminfo
+        target: /host/proc/meminfo
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /proc/1/net/dev
+        target: /host/proc/net/dev
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /proc/1/net/route
+        target: /host/proc/net/route
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /proc/1/net/ipv6_route
+        target: /host/proc/net/ipv6_route
+        read_only: true
+        bind:
+          create_host_path: false
     # a variable the owner did not set stays unset, the server uses its default
     environment:
       - PU_DOMAIN
@@ -106,7 +137,7 @@ services:
       - PU_REDIS_URL
       - PU_NOTIFICATION_LOKI_URL
       - PU_DASHBOARD_PROMETHEUS_URL
-      - PU_LOGPORTER_URL
+      - PU_HOST_PROC_ROOT=/host/proc
       - PU_MQTT_HOST
       - PU_MQTT_SECURE
       - PU_MQTT_PORT
