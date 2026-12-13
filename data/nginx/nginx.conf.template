@@ -56,12 +56,10 @@ http {
             limit_req zone=api burst=30 nodelay;
             limit_req zone=api_total burst=500 nodelay;
 
-            add_header 'Access-Control-Allow-Origin' "$http_origin" always;
-            add_header 'Access-Control-Allow-Credentials' 'true' always;
+            add_header 'Access-Control-Allow-Origin' '*' always;
 
             if ($request_method = 'OPTIONS') {
                 add_header 'Access-Control-Allow-Origin' '*';
-                add_header 'Access-Control-Allow-Credentials' 'true';
                 add_header 'Access-Control-Allow-Methods' '*';
                 add_header 'Access-Control-Allow-Headers' '*, Authorization';
                 add_header 'Access-Control-Max-Age' 86400;
