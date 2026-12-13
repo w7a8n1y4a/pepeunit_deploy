@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import hmac
 import logging
 import os
 import re
@@ -157,6 +158,9 @@ class Builder:
         ch_user, ch_password, ch_db = self.url_parts('PU_CLICKHOUSE_DATABASE_URL')
         for key in ('PU_MQTT_HOST', 'PU_MQTT_USERNAME', 'PU_MQTT_PASSWORD'):
             self.need(key)
+        mqtt_password = values.get('PU_MQTT_PASSWORD', '')
+        if mqtt_password == 'public':
+            self.errors.append('PU_MQTT_PASSWORD must differ from the default EMQX password')
 
         env = {k: v for k, v in values.items() if k.startswith('PU_')}
         unresolved = [k for k, v in env.items() if is_placeholder(v)]
@@ -172,6 +176,9 @@ class Builder:
             'CLICKHOUSE_USER': ch_user,
             'CLICKHOUSE_PASSWORD': ch_password,
             'CLICKHOUSE_DB': ch_db,
+            'EMQX_NODE_COOKIE': hmac.digest(
+                self.need('PU_SECRET_KEY').encode(), b'pepeunit:emqx-node-cookie:v1', 'sha256'
+            ).hex(),
             'INSTANCE_URL': uri,
         }
 
@@ -208,10 +215,11 @@ def main() -> None:
     dry_run = parser.parse_args().dry_run
 
     source = find_input()
+    supported = parse_env(source.with_name(f'{source.name}.example'))
     values = {
         key: value
         for key, value in parse_env(source).items()
-        if not key.startswith('PU_GRAFANA_')
+        if key in supported
     }
 
     secrets = resolve_secrets(values)
@@ -226,6 +234,7 @@ def main() -> None:
         logging.info('Dry run, nothing was written')
         return
 
+    source.chmod(0o600)
     if secrets:
         save_secrets(source, secrets)
         logging.info('%s: saved %s', source.name, ', '.join(secrets))
