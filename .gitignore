@@ -3,6 +3,7 @@ env/
 
 .env.global
 .env.local
+.make-env.*
 
 data/emqx/data/*
 !data/emqx/data/.keep

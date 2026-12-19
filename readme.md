@@ -6,7 +6,7 @@
 
 ## Быстрый старт
 
-Установите Docker, Compose, Python 3 и Git.
+Установите Docker, Compose и Git. Для генератора нужны Bash 4.3 или новее, стандартные утилиты Linux, в том числе `sha256sum` из coreutils и `flock` из util-linux.
 
 ```bash
 git clone https://git.pepemoss.com/pepe/pepeunit/pepeunit_deploy.git
@@ -18,9 +18,11 @@ cd pepeunit_deploy
 Compose запускает образы, указанные в `docker-compose.yml`. Для первой установки используйте новые тома PostgreSQL и ClickHouse.
 
 ```bash
-python3 make_env.py
+bash make_env.sh
 docker compose up -d
 ```
+
+Чтобы проверить настройки перед генерацией, выполните `bash make_env.sh --dry-run`.
 
 Откройте `PU_DOMAIN` в браузере и зарегистрируйтесь. Swagger доступен по `/docs` на том же домене. [Регистрация и Owner](https://pepeunit.com/library/docs?doc=deployment/docker/deploy&anchor=регистрация-и-owner)
 
@@ -33,12 +35,12 @@ docker compose up -d
 `docker-compose.yml` | Базовая конфигурация стека
 `.env.local.example`, `.env.global.example` | Образцы файла настроек
 `.env.local`, `.env.global` | Настройки инстанса вне Git
-`make_env.py` | Собирает `.env` и конфиги в `data/` из файла настроек
+`make_env.sh` | Собирает `.env` и конфиги в `data/` из файла настроек
 `backup.sh` | Резервные копии и восстановление
-`data/` | Конфиги сервисов; `*.template` обрабатывает `make_env.py`
+`data/` | Конфигурации сервисов и шаблоны для `make_env.sh`
 `backups/` | Готовые копии, создаётся автоматически
 
-`.env` и конфиги в `data/` создаются заново при каждом запуске `make_env.py`, руками их не правят. Ключи `PU_SECRET_KEY` и `PU_ENCRYPT_KEY` при этом сохраняются, менять их нельзя: все токены и зашифрованные данные станут недействительны.
+`make_env.sh` обновляет `.env` и конфигурации в `data/` из файла настроек. Генератор сохраняет существующие ключи `PU_SECRET_KEY` и `PU_ENCRYPT_KEY`. Они нужны для проверки ранее выданных токенов и чтения зашифрованных данных.
 
 ## Резервные копии
 

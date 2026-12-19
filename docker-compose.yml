@@ -29,9 +29,9 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:?run make_env.py}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run make_env.py}
-      POSTGRES_DB: ${POSTGRES_DB:?run make_env.py}
+      POSTGRES_USER: ${POSTGRES_USER:?run bash make_env.sh}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run bash make_env.sh}
+      POSTGRES_DB: ${POSTGRES_DB:?run bash make_env.sh}
       POSTGRES_HOST_AUTH_METHOD: md5
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
@@ -54,9 +54,9 @@ services:
       - emqx_log:/opt/emqx/log
     environment:
       EMQX_SECURITY_PROFILE: hardened
-      EMQX_NODE__COOKIE: ${EMQX_NODE_COOKIE:?run make_env.py}
-      EMQX_DASHBOARD__DEFAULT_USERNAME: ${PU_MQTT_USERNAME:?run make_env.py}
-      EMQX_DASHBOARD__DEFAULT_PASSWORD: ${PU_MQTT_PASSWORD:?run make_env.py}
+      EMQX_NODE__COOKIE: ${EMQX_NODE_COOKIE:?run bash make_env.sh}
+      EMQX_DASHBOARD__DEFAULT_USERNAME: ${PU_MQTT_USERNAME:?run bash make_env.sh}
+      EMQX_DASHBOARD__DEFAULT_PASSWORD: ${PU_MQTT_PASSWORD:?run bash make_env.sh}
       EMQX_LOG__CONSOLE__LEVEL: error
       EMQX_LOG__FILE__ENABLE: "false"
       EMQX_PROMETHEUS__ENABLE_BASIC_AUTH: "false"
@@ -70,9 +70,9 @@ services:
       - ./data/clickhouse/disable_system_logs.xml:/etc/clickhouse-server/config.d/disable_system_logs.xml:ro
       - ./data/clickhouse/query_limits.xml:/etc/clickhouse-server/users.d/zz-query-limits.xml:ro
     environment:
-      CLICKHOUSE_USER: ${CLICKHOUSE_USER:?run make_env.py}
-      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:?run make_env.py}
-      CLICKHOUSE_DB: ${CLICKHOUSE_DB:?run make_env.py}
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER:?run bash make_env.sh}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:?run bash make_env.sh}
+      CLICKHOUSE_DB: ${CLICKHOUSE_DB:?run bash make_env.sh}
     healthcheck:
       test: ["CMD-SHELL", "wget --spider --quiet http://clickhouse:8123 || exit 1"]
       interval: 10s
@@ -168,7 +168,7 @@ services:
     depends_on:
       - backend
     environment:
-      INSTANCE_URL: ${INSTANCE_URL:?run make_env.py}
+      INSTANCE_URL: ${INSTANCE_URL:?run bash make_env.sh}
 
   nginx:
     <<: *service
