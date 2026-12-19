@@ -10,7 +10,7 @@ x-service: &service
 services:
   redis:
     <<: *service
-    image: redis:8.10.3
+    image: redis:8.10.5
     container_name: redis
     command:
       - redis-server
@@ -23,7 +23,7 @@ services:
 
   postgres:
     <<: *service
-    image: postgres:18.6
+    image: postgres:18.7
     container_name: postgres
     command: [postgres, -c, "max_connections=100"]
     volumes:
@@ -42,7 +42,7 @@ services:
 
   emqx:
     <<: *service
-    image: emqx/emqx:6.3.2
+    image: emqx/emqx:6.3.3
     container_name: emqx
     depends_on:
       - redis
@@ -63,7 +63,7 @@ services:
 
   clickhouse:
     <<: *service
-    image: clickhouse:26.10.3
+    image: clickhouse/clickhouse-server:26.10.35.16
     container_name: clickhouse
     volumes:
       - clickhouse_data:/var/lib/clickhouse
@@ -172,7 +172,7 @@ services:
 
   nginx:
     <<: *service
-    image: nginx:1.31.8
+    image: nginx:1.31.11
     container_name: nginx
     depends_on:
       - backend
@@ -188,7 +188,7 @@ services:
 
   prometheus:
     <<: *service
-    image: prom/prometheus:v3.16.0
+    image: prom/prometheus:v3.17.0
     container_name: prometheus
     depends_on:
       - backend
@@ -212,7 +212,7 @@ services:
 
   loki:
     <<: *service
-    image: grafana/loki:3.7.9
+    image: grafana/loki:3.7.11
     container_name: loki
     command: -config.file=/etc/loki/local-config.yaml
     volumes:
@@ -221,7 +221,7 @@ services:
 
   alloy:
     <<: *service
-    image: grafana/alloy:v1.22.1
+    image: grafana/alloy:v1.23.0
     container_name: alloy
     depends_on:
       - loki
@@ -239,6 +239,7 @@ networks:
     ipam:
       config:
         - subnet: 172.29.65.0/28
+          ip_range: 172.29.65.8/29
 
 volumes:
   postgres_data: {}
