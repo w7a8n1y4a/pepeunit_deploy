@@ -24,7 +24,16 @@ docker compose up -d
 
 Чтобы проверить настройки перед генерацией, выполните `bash make_env.sh --dry-run`.
 
-Откройте `PU_DOMAIN` в браузере и зарегистрируйтесь. Swagger доступен по `/docs` на том же домене. [Регистрация и Owner](https://pepeunit.com/library/docs?doc=deployment/docker/deploy&anchor=регистрация-и-owner)
+Откройте `PU_DOMAIN` в браузере и зарегистрируйтесь. Swagger доступен по `/docs` на том же домене.
+
+Чтобы назначить зарегистрированный аккаунт владельцем инстанса, выполните команды из каталога `pepeunit_deploy` с доступом к Docker. Найдите UUID по логину и подставьте его вместо `USER_UUID`.
+
+```bash
+docker compose exec -T postgres sh -c 'psql -X -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT uuid, login, role, status FROM users ORDER BY create_datetime DESC;"'
+docker compose exec -T backend /app/bin/pepeunit set-owner USER_UUID
+```
+
+Серверный бинарник назначает `Owner` активному аккаунту. При смене владельца прежний получает роль `User`.
 
 Пользователям нужен доступ к веб-клиенту, а устройствам к MQTT на порту `1883`. Для публичного инстанса настройте HTTPS. [Порты и прокси](https://pepeunit.com/library/docs?doc=deployment/docker/deploy&anchor=порты)
 
